@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Bases & Divisibility — Part 1: Last‑Digits Rules</title>
+  <style>
+    :root{ --bg:#0b1020; --card:#121a33; --ink:#eaf2ff; --muted:#a9b8d6; --accent:#7cc4ff; --ok:#8ef6b1; --warn:#ffd27c; --bad:#ff9aa2; --shadow:0 10px 30px rgba(0,0,0,.35); --radius:18px; }
+    html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,"Helvetica Neue",Arial,sans-serif;line-height:1.55}
+    a{color:var(--accent)}
+    header{padding:28px 16px 8px;position:sticky;top:0;background:linear-gradient(180deg,var(--bg),rgba(11,16,32,.85) 40%,rgba(11,16,32,.6) 100%);backdrop-filter:blur(6px);z-index:50}
+    .wrap{max-width:1100px;margin:0 auto;padding:0 14px}
+    h1{font-size:clamp(1.6rem,2.2vw,2.1rem);margin:.2rem 0 0.5rem}
+    .sub{color:var(--muted);font-size:.98rem}
+    nav{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:10px}
+    nav a{padding:8px 12px;border:1px solid rgba(255,255,255,.12);border-radius:999px;text-decoration:none;color:var(--ink)}
+
+    main{padding:18px 0 60px}
+    section{margin:28px 0;padding:22px;background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow)}
+    h2{margin:0 0 12px;font-size:1.3rem}
+    h3{margin:18px 0 8px;font-size:1.05rem;color:var(--accent)}
+    p{margin:.4rem 0;color:#dfe7ff}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+    .card{background:#0f1630;border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:14px}
+    .muted{color:var(--muted)}
+    .tag{display:inline-block;padding:6px 10px;border-radius:999px;margin:2px 4px 2px 0;font-size:.86rem;border:1px solid rgba(255,255,255,.18)}
+    .tag.ok{background:rgba(142,246,177,.15);border-color:rgba(142,246,177,.35)}
+    .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    input[type="number"], input[type="text"], select{background:#0a0f22;color:var(--ink);border:1px solid rgba(255,255,255,.18);padding:10px;border-radius:10px;width:100%;box-sizing:border-box}
+    button{background:linear-gradient(180deg,#2a67ff,#3bb0ff);color:white;border:none;padding:10px 14px;border-radius:12px;cursor:pointer;box-shadow:0 8px 14px rgba(0,0,0,.3)}
+    button.secondary{background:#1a2344}
+    .mono{font-family:ui-monospace,Consolas,Menlo,monospace}
+    details{background:#0f1630;padding:10px;border-radius:12px;margin-top:10px}
+    .hl{background:rgba(124,196,255,.2);border:1px solid rgba(124,196,255,.5);border-radius:6px;padding:0 4px}
+    .explain{background:#0f1630;border-left:3px solid var(--accent);padding:10px;border-radius:12px}
+
+    .quiz .q{margin:8px 0 14px}
+    .quiz .opt{margin:6px 0;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.12);cursor:pointer}
+    .quiz .opt.correct{border-color:rgba(142,246,177,.7);background:rgba(142,246,177,.12)}
+    .quiz .opt.wrong{border-color:rgba(255,154,162,.6);background:rgba(255,154,162,.1)}
+    .score{font-weight:700}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <h1>Bases & Divisibility — Part 1: Last‑Digits Rules</h1>
+      <div class="sub">For ages ~16+. We explain carefully what “divisible” means, review place value, and show why checking the <em>last few digits</em> works in many cases.</div>
+      <nav>
+        <a href="#idea">Core idea</a>
+        <a href="#decimal">Decimal rules</a>
+        <a href="#otherbases">Binary & hex</a>
+        <a href="#interactive">Interactive checker</a>
+        <a href="#quiz">Quiz</a>
+        <a href="#notes">Teacher notes</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section id="idea">
+      <h2>1) The core idea (gentle version)</h2>
+      <div class="explain">
+        <p><strong>Divisible</strong> means a number goes in <em>exactly</em> with no remainder. Example: 24 is divisible by 6 (because 24 ÷ 6 = 4), but 25 isn’t (25 ÷ 6 leaves a remainder).</p>
+        <p><strong>Base</strong> means which place‑value system we’re using (base‑10 is our usual decimal). In base‑10 the places are 1, 10, 100, 1000… In base‑2 (binary) the places are 1, 2, 4, 8, 16…</p>
+        <p><strong>Key fact:</strong> if a number <em>m</em> divides a power of the base (like 10, 100, 1000 in decimal), then to test divisibility by <em>m</em> you only need to check the <em>last few digits</em>.</p>
+        <p><em>Why?</em> Everything before those last digits is a multiple of <em>m</em>, so it won’t affect whether the whole number is a multiple of <em>m</em>.</p>
+      </div>
+      <details><summary>Place‑value reminder (for confidence)</summary>
+        <p>Write a number as blocks: <span class="mono">N = (… thousands) × 1000 + (… hundreds) × 100 + (… tens) × 10 + (ones)</span>. If 100 is a multiple of your test number, the thousands and hundreds parts will automatically be multiples of that test number.</p>
+      </details>
+    </section>
+
+    <section id="decimal">
+      <h2>2) Decimal (base‑10): last‑digits rules</h2>
+      <div class="grid">
+        <div class="card">
+          <h3>Divisible by 2 or 5 or 10 → look at the last digit</h3>
+          <p>10 is a multiple of 2 and 5. So any full ten, hundred, thousand… is already divisible by 2 and 5. Only the <span class="hl">last digit</span> matters.</p>
+          <ul>
+            <li>2 ⇒ last digit is 0,2,4,6,8</li>
+            <li>5 ⇒ last digit is 0 or 5</li>
+            <li>10 ⇒ last digit is 0</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Divisible by 4 or 25 → look at the last two digits</h3>
+          <p>Because 100 is a multiple of 4 and 25. So thousands, hundreds, etc. are already multiples. Only the <span class="hl">last two digits</span> matter.</p>
+          <p class="mono">…  <span class="hl">16</span>  ⇒ divisible by 4</p>
+          <p class="mono">…  <span class="hl">50</span>  ⇒ divisible by 25</p>
+        </div>
+        <div class="card">
+          <h3>Divisible by 8 or 125 → look at the last three digits</h3>
+          <p>1000 is a multiple of 8 and 125. So only the <span class="hl">last three digits</span> matter.</p>
+          <p class="mono">…  <span class="hl">248</span>  ⇒ divisible by 8</p>
+          <p class="mono">…  <span class="hl">375</span>  ⇒ divisible by 125</p>
+        </div>
+        <div class="card">
+          <h3>More generally</h3>
+          <p>If your test number <em>m</em> divides 10<sup>k</sup>, then check the last <span class="hl">k digits</span>. Examples: 20 (k=2), 40 (k=3), 200 (k=2).</p>
+        </div>
+      </div>
+      <details><summary>Worked examples (step‑by‑step)</summary>
+        <p><strong>Is 73,416 divisible by 8?</strong> Only last three digits count. 416 ÷ 8 = 52 ⇒ yes.</p>
+        <p><strong>Is 12,540 divisible by 5?</strong> Last digit 0 ⇒ yes.</p>
+        <p><strong>Is 129,600 divisible by 25?</strong> Last two digits 00 ⇒ yes (00 is 0×25).</p>
+      </details>
+    </section>
+
+    <section id="otherbases">
+      <h2>3) Other bases: the same idea</h2>
+      <div class="grid">
+        <div class="card">
+          <h3>Binary (base‑2)</h3>
+          <p>2, 4, 8, 16… are powers of the base itself. To test divisibility by 2<sup>k</sup>, look at the <span class="hl">last k bits</span>.</p>
+          <p class="mono">… 10110<span class="hl">000</span>  ⇒ divisible by 8 (last three bits are 000)</p>
+        </div>
+        <div class="card">
+          <h3>Hex (base‑16)</h3>
+          <p>16, 256 (=16²), 4096 (=16³)… are powers of the base. To test divisibility by 16, 256, 4096… look at the <span class="hl">last 1, 2, 3 hex digits</span>.</p>
+          <p class="mono">… <span class="hl">3A0</span><sub>16</sub> ⇒ divisible by 16 (ends with 0)</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="interactive">
+      <h2>4) Interactive: trailing‑digits checker</h2>
+      <p class="muted">Choose a base and a divisor. If the divisor is a factor of some power of the base, we’ll tell you how many trailing digits to check and do the test for you.</p>
+      <div class="card">
+        <div class="row">
+          <div style="flex:1;min-width:160px">
+            <label class="muted" for="basePick">Base</label>
+            <select id="basePick">
+              <option value="10" selected>10 (decimal)</option>
+              <option value="2">2 (binary)</option>
+              <option value="8">8 (octal)</option>
+              <option value="16">16 (hex)</option>
+            </select>
+          </div>
+          <div style="flex:1;min-width:160px">
+            <label class="muted" for="divisor">Divisor m</label>
+            <input id="divisor" type="number" min="1" step="1" value="8" />
+          </div>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <div style="flex:2;min-width:240px">
+            <label class="muted" for="numStr">Number in the chosen base (use A–F for hex, 0/1 for binary)</label>
+            <input id="numStr" type="text" placeholder="e.g. 73416 (base 10), 1011000 (base 2), 3A0 (base 16)" />
+          </div>
+          <button id="checkBtn">Check</button>
+          <button class="secondary" id="clearBtn">Clear</button>
+        </div>
+        <div id="result" style="margin-top:10px"></div>
+
+        <div style="margin-top:12px">
+          <span class="muted">Presets:</span>
+          <button class="secondary" data-pre="10|8|73416">10 & 8 on 73416</button>
+          <button class="secondary" data-pre="10|25|129600">10 & 25 on 129600</button>
+          <button class="secondary" data-pre="2|8|1011000">2 & 8 on 1011000</button>
+          <button class="secondary" data-pre="16|16|3A0">16 & 16 on 3A0</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="quiz" class="quiz">
+      <h2>5) Quick quiz (5 questions)</h2>
+      <div class="card">
+        <div id="quizBox"></div>
+        <div class="row" style="margin-top:10px">
+          <button id="newQuiz">New quiz</button>
+          <span id="quizScore" class="score"></span>
+        </div>
+      </div>
+    </section>
+
+    
+
+    <footer class="wrap" style="text-align:center;color:var(--muted);padding:40px 0 60px">
+      Single‑file HTML/CSS/JS. Host directly on GitHub Pages. 
+      <br/>Next lessons: Part 2 (digit sums & alternating sums) • Part 3 (chunking rules)
+    </footer>
+  </main>
+
+  <script>
+    // ---------- Helpers ----------
+    function tag(t,cls=''){return `<span class="tag ${cls}">${t}</span>`}
+    function digitsForBase(b){ return '0123456789ABCDEF'.slice(0,b); }
+    function isValidInBase(str,b){
+      const s=(str||'').trim().toUpperCase();
+      if(!s) return false;
+      const re=new RegExp(`^[${digitsForBase(b)}]+$`);
+      return re.test(s);
+    }
+    function baseToDec(str,b){
+      const digits='0123456789ABCDEF';
+      let s=(str||'').trim().toUpperCase();
+      let val=0; for(const ch of s){ val=val*b + digits.indexOf(ch); }
+      return val;
+    }
+    function findK(base,m,maxK=8){
+      if(m===1) return 0; // everything divisible by 1
+      for(let k=1;k<=maxK;k++){
+        let pow=1 % m; for(let i=0;i<k;i++){ pow=(pow*base)%m; }
+        if(pow===0) return k;
+      }
+      return null;
+    }
+
+    // ---------- Interactive logic ----------
+    const basePick=document.getElementById('basePick');
+    const divisor=document.getElementById('divisor');
+    const numStr=document.getElementById('numStr');
+    const result=document.getElementById('result');
+
+    function explainTrailing(base, raw){
+      const b=Number(base), n=(raw||'').trim();
+      if(!n){ result.innerHTML=tag('Please enter a number in the chosen base.','warn'); return; }
+      const neg = n.startsWith('-');
+      const s = neg? n.slice(1) : n;
+      const valid = isValidInBase(s,b);
+      if(!valid){ result.innerHTML=tag(`Use only digits 0–${digitsForBase(b).slice(-1)} for base ${b}.`,'bad'); return; }
+      const mVal=Number(divisor.value);
+      if(!Number.isInteger(mVal) || mVal<1){ result.innerHTML=tag('Divisor must be a positive integer.','bad'); return; }
+      const k=findK(b,mVal,8);
+      if(k===0){ result.innerHTML=tag('Every number is divisible by 1.','ok'); return; }
+      if(k==null){
+        result.innerHTML = tag(`This lesson covers cases where m divides a power of the base. For base ${b} and m=${mVal}, that is not true (for k ≤ 8). Try another m or a preset.`,'warn');
+        return;
+      }
+      const tail = s.slice(-k);
+      const tailVal = tail? baseToDec(tail,b) : 0;
+      const divisible = (tailVal % mVal)===0;
+      const rendered = s.length>k? s.slice(0,-k)+`<span class="hl">${s.slice(-k)}</span>` : `<span class="hl">${s}</span>`;
+      const numBaseTag = b===16? 'hex' : (b===2? 'binary' : (b===8? 'octal' : 'decimal'));
+
+      result.innerHTML = `
+        <div class="explain">
+          <p><strong>Step 1.</strong> We are working in base ${b} (${numBaseTag}). We found <strong>k = ${k}</strong> because <span class="mono">${b}<sup>${k}</sup></span> is a multiple of <span class="mono">m=${mVal}</span>.</p>
+          <p><strong>Step 2.</strong> Only the <strong>last ${k} digit${k>1?'s':''}</strong> can change the remainder when divided by ${mVal}. We highlight them below.</p>
+          <p class="mono">${neg?'-':''}${rendered}</p>
+          <p><strong>Step 3.</strong> Convert just those last digits (<span class="mono">${tail||'0'}</span>) to decimal: <span class="mono">${tailVal}</span>.</p>
+          <p><strong>Step 4.</strong> Check <span class="mono">${tailVal} ÷ ${mVal}</span> — remainder is ${tailVal % mVal}.</p>
+          <p>${divisible? tag('Therefore: divisible ✔','ok') : tag('Therefore: not divisible ✗')}</p>
+        </div>`;
+    }
+
+    document.getElementById('checkBtn').addEventListener('click',()=>{
+      explainTrailing(Number(basePick.value), numStr.value);
+    });
+    document.getElementById('clearBtn').addEventListener('click',()=>{ result.innerHTML=''; numStr.value=''; });
+
+    document.querySelectorAll('[data-pre]').forEach(btn=>{
+      btn.addEventListener('click',()=>{
+        const [b,m,n] = btn.getAttribute('data-pre').split('|');
+        basePick.value=b; divisor.value=m; numStr.value=n; result.innerHTML='';
+      });
+    });
+
+    // ---------- Quiz ----------
+    const quizBox=document.getElementById('quizBox');
+    const quizScore=document.getElementById('quizScore');
+    function qBank(){
+      return [
+        {q:'In decimal, how many last digits do you need to check for divisibility by 25?', opts:['1','2','3','none'], a:1},
+        {q:'Which decimal number is divisible by 8?', opts:['73,41<em>2</em>','73,41<em>6</em>','73,41<em>8</em>','73,41<em>4</em>'], a:1},
+        {q:'Binary: a number ending in 000 is divisible by…', opts:['2','4','8','16'], a:2},
+        {q:'Hex: to test divisibility by 256 (16²), you need to check…', opts:['last hex digit','last 2 hex digits','last 3 hex digits','all digits'], a:1},
+        {q:'In decimal, numbers ending in 0 or 5 are divisible by…', opts:['2','3','5','25'], a:2},
+        {q:'In decimal, which divisibility uses <em>three</em> trailing digits?', opts:['4','8','10','25'], a:1}
+      ];
+    }
+    function shuffle(arr){ for(let i=arr.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [arr[i],arr[j]]=[arr[j],arr[i]];} return arr; }
+    function newQuiz(){
+      const bank=shuffle(qBank()).slice(0,5);
+      let score=0,answered=0;
+      quizScore.textContent='';
+      quizBox.innerHTML='';
+      bank.forEach((item,idx)=>{
+        const div=document.createElement('div');
+        div.className='q';
+        div.innerHTML=`<div><strong>Q${idx+1}.</strong> ${item.q}</div>`+
+          item.opts.map((o,i)=>`<div class=\"opt\" data-i=\"${i}\">${o}</div>`).join('');
+        quizBox.appendChild(div);
+        div.querySelectorAll('.opt').forEach(opt=>{
+          opt.addEventListener('click',()=>{
+            if(opt.classList.contains('correct')||opt.classList.contains('wrong')) return;
+            const i=Number(opt.getAttribute('data-i'));
+            if(i===item.a){ opt.classList.add('correct'); score++; }
+            else opt.classList.add('wrong');
+            answered++;
+            if(answered===bank.length){ quizScore.textContent=`Score: ${score}/${bank.length}`; }
+          });
+        });
+      });
+    }
+    document.getElementById('newQuiz').addEventListener('click', newQuiz);
+    newQuiz();
+  </script>
+</body>
+</html>
