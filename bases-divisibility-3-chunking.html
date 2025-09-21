@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Bases & Divisibility — Part 3: Chunking & general tests</title>
+  <style>
+    :root{ --bg:#0b1020; --card:#121a33; --ink:#eaf2ff; --muted:#a9b8d6; --accent:#7cc4ff; --ok:#8ef6b1; --warn:#ffd27c; --bad:#ff9aa2; --shadow:0 10px 30px rgba(0,0,0,.35); --radius:18px; }
+    html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,"Helvetica Neue",Arial,sans-serif;line-height:1.55}
+    a{color:var(--accent)}
+    header{padding:28px 16px 8px;position:sticky;top:0;background:linear-gradient(180deg,var(--bg),rgba(11,16,32,.85) 40%,rgba(11,16,32,.6) 100%);backdrop-filter:blur(6px);z-index:50}
+    .wrap{max-width:1100px;margin:0 auto;padding:0 14px}
+    h1{font-size:clamp(1.6rem,2.2vw,2.1rem);margin:.2rem 0 0.5rem}
+    .sub{color:var(--muted);font-size:.98rem}
+    nav{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:10px}
+    nav a{padding:8px 12px;border:1px solid rgba(255,255,255,.12);border-radius:999px;text-decoration:none;color:var(--ink)}
+
+    main{padding:18px 0 60px}
+    section{margin:28px 0;padding:22px;background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow)}
+    h2{margin:0 0 12px;font-size:1.3rem}
+    h3{margin:18px 0 8px;font-size:1.05rem;color:var(--accent)}
+    p{margin:.4rem 0;color:#dfe7ff}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+    .card{background:#0f1630;border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:14px}
+    .muted{color:var(--muted)}
+    .tag{display:inline-block;padding:6px 10px;border-radius:999px;margin:2px 4px 2px 0;font-size:.86rem;border:1px solid rgba(255,255,255,.18)}
+    .tag.ok{background:rgba(142,246,177,.15);border-color:rgba(142,246,177,.35)}
+    .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    input[type="number"], input[type="text"], select{background:#0a0f22;color:var(--ink);border:1px solid rgba(255,255,255,.18);padding:10px;border-radius:10px;width:100%;box-sizing:border-box}
+    button{background:linear-gradient(180deg,#2a67ff,#3bb0ff);color:white;border:none;padding:10px 14px;border-radius:12px;cursor:pointer;box-shadow:0 8px 14px rgba(0,0,0,.3)}
+    button.secondary{background:#1a2344}
+
+    .quiz .q{margin:8px 0 14px}
+    .quiz .opt{margin:6px 0;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.12);cursor:pointer}
+    .quiz .opt.correct{border-color:rgba(142,246,177,.7);background:rgba(142,246,177,.12)}
+    .quiz .opt.wrong{border-color:rgba(255,154,162,.6);background:rgba(255,154,162,.1)}
+    .score{font-weight:700}
+
+    .mono{font-family:ui-monospace,Consolas,Menlo,monospace}
+    .blk{display:inline-block;padding:2px 6px;margin:0 3px;border-radius:6px;background:#0a0f22;border:1px solid rgba(255,255,255,.15)}
+    .hl{background:rgba(124,196,255,.2);border:1px solid rgba(124,196,255,.5);border-radius:6px;padding:0 4px}
+    .explain{background:#0f1630;border-left:3px solid var(--accent);padding:10px;border-radius:12px}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <h1>Bases & Divisibility — Part 3: Chunking & general tests</h1>
+      <div class="sub">For ages ~16+. If <em>b<sup>k</sup> ≡ 1 (mod m)</em>, we can group digits into blocks of <em>k</em> places (in that base), add the block values, and get the same remainder — a powerful general rule.</div>
+      <nav>
+        <a href="#idea">Core idea</a>
+        <a href="#examples">Worked examples</a>
+        <a href="#interactive">Interactive</a>
+        <a href="#practice">Practice</a>
+        <a href="#quiz">Quiz</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section id="idea">
+      <h2>1) Core idea (step‑by‑step with a quick “mod” refresher)</h2>
+      <div class="explain">
+        <h3 style="margin-top:0">A. What does “mod” mean?</h3>
+        <p><strong>“mod <em>m</em>”</strong> is short for “remainder after dividing by <em>m</em>”.</p>
+        <ul>
+          <li><span class="mono">23 mod 7 = 2</span> because <span class="mono">23 = 3×7 + 2</span> (remainder 2).</li>
+          <li>Two numbers are <em>the same mod <em>m</em></em> if they leave the <em>same remainder</em> when you divide by <em>m</em>. We write this as <span class="mono">a ≡ b (mod m)</span>, but we’ll mostly say “same remainder when divided by <em>m</em>”.</li>
+        </ul>
+
+        <h3>B. What does <span class="mono">b<sup>k</sup> ≡ 1 (mod m)</span> mean?</h3>
+        <p>It means that the power <span class="mono">b<sup>k</sup></span> and the number <span class="mono">1</span> leave the same remainder when you divide by <span class="mono">m</span>.</p>
+        <p><strong>Example (decimal & 37):</strong> <span class="mono">10³ = 1000</span>. When we divide 1000 by 37 we get <span class="mono">27</span> remainder <span class="mono">1</span> (because <span class="mono">37×27 = 999</span>). So <span class="mono">1000 ≡ 1 (mod 37)</span>.</p>
+
+        <h3>C. Why does this let us “chunk” digits?</h3>
+        <p>Write a number (in base <span class="mono">b</span>) as <span class="mono">N = A·b<sup>k</sup> + R</span>, where <span class="mono">R</span> is the number formed by the <strong>last <span class="mono">k</span> digits</strong> and <span class="mono">A</span> is “all the earlier digits”. If <span class="mono">b<sup>k</sup> ≡ 1 (mod m)</span>, then</p>
+        <p class="mono">N ≡ A·1 + R ≡ A + R (mod m).</p>
+        <p>So the remainder of the whole number is the same as the remainder of the <strong>sum of the blocks</strong>. If there are more than two blocks, apply the same idea again to add them all.</p>
+
+        <h3>D. Step‑by‑step recipe</h3>
+        <ol>
+          <li><strong>Pick a base <span class="mono">b</span></strong> (e.g., 10 for decimal, 2 for binary) and a divisor <span class="mono">m</span>.</li>
+          <li><strong>Find a small <span class="mono">k</span></strong> with <span class="mono">b<sup>k</sup> ≡ 1 (mod m)</span>. (The interactive below searches for you.)</li>
+          <li><strong>Split</strong> the number (written in base <span class="mono">b</span>) into <strong>blocks of <span class="mono">k</span> digits from the right</strong>.</li>
+          <li><strong>Convert each block</strong> to its value. (In decimal this is just the 3‑digit number itself; in binary/hex convert that block from base <span class="mono">b</span>.)</li>
+          <li><strong>Add the block values.</strong> If the sum is still long, you can <strong>repeat</strong> the chunking on the sum.</li>
+          <li><strong>Decide</strong>: if the final small sum is a multiple of <span class="mono">m</span>, then the original number is too.</li>
+        </ol>
+
+        <h3>E. Two tiny worked examples</h3>
+        <p><strong>Decimal & 37.</strong> We use <span class="mono">b=10</span>, and we know <span class="mono">10³ ≡ 1 (mod 37)</span>. Test <span class="mono">592592</span>:</p>
+        <p class="mono"><span class="blk">592</span><span class="blk">592</span> ⇒ 592 + 592 = 1184 ⇒ 1184 − 37×32 = 0 ⇒ divisible by 37.</p>
+        <p><strong>Binary & 7.</strong> Here <span class="mono">b=2</span>, and <span class="mono">2³ = 8 ≡ 1 (mod 7)</span>. Test <span class="mono">101110₂</span>:</p>
+        <p class="mono"><span class="blk">101</span> | <span class="blk">110</span> ⇒ 5 + 6 = 11 ⇒ 11 mod 7 = 4 ⇒ not divisible by 7.</p>
+      </div>
+    </section>
+
+    <section id="examples">
+      <h2>2) Worked examples</h2>
+      <div class="grid">
+        <div class="card">
+          <h3>Decimal & 37 (use 3‑digit blocks)</h3>
+          <p>Because <span class="mono">10³ = 1000 ≡ 1 (mod 37)</span>, group into 3 digits:</p>
+          <p class="mono"><span class="blk">592</span><span class="blk">592</span> → 592 + 592 = 1184 → 1184 − 37×32 = 1184 − 1184 = 0 ⇒ divisible.</p>
+        </div>
+        <div class="card">
+          <h3>Binary & 7 (use 3‑bit blocks)</h3>
+          <p>Because <span class="mono">2³ = 8 ≡ 1 (mod 7)</span>, group into 3 bits:</p>
+          <p class="mono"><span class="blk">101</span> | <span class="blk">110</span> → 5 + 6 = 11 → 11 mod 7 = 4 ⇒ not divisible.</p>
+        </div>
+        <div class="card">
+          <h3>Decimal & 999 (use 3‑digit blocks)</h3>
+          <p><span class="mono">10³ ≡ 1 (mod 999)</span>, so 3‑digit sum decides divisibility by 999.</p>
+          <p class="mono"><span class="blk">123</span><span class="blk">876</span> → 123 + 876 = 999 ⇒ divisible.</p>
+        </div>
+        <div class="card">
+          <h3>Stretch: Decimal & 13 (6‑digit blocks)</h3>
+          <p><span class="mono">10⁶ ≡ 1 (mod 13)</span>, so group in 6 digits (often overkill for GCSE, but nice to know).</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="interactive">
+      <h2>3) Interactive: find k, chunk, and reduce</h2>
+      <p class="muted">Pick a base and a divisor. We search for a small <span class="mono">k</span> (≤ 8 by default) such that <span class="mono">b<sup>k</sup> ≡ 1 (mod m)</span>. Then we split your number into <span class="mono">k</span>-digit blocks and show the modulo‑preserving addition.</p>
+      <div class="card">
+        <div class="row">
+          <div style="flex:1;min-width:160px">
+            <label class="muted" for="basePick">Base</label>
+            <select id="basePick">
+              <option value="10" selected>10 (decimal)</option>
+              <option value="2">2 (binary)</option>
+              <option value="8">8 (octal)</option>
+              <option value="16">16 (hex)</option>
+            </select>
+          </div>
+          <div style="flex:1;min-width:160px">
+            <label class="muted" for="divisor">Divisor m</label>
+            <input id="divisor" type="number" min="2" step="1" value="37" />
+          </div>
+          <div style="flex:1;min-width:160px">
+            <label class="muted" for="kMax">Max k to search</label>
+            <input id="kMax" type="number" min="1" step="1" value="8" />
+          </div>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <div style="flex:2;min-width:260px">
+            <label class="muted" for="numStr">Number in that base (A–F for hex, 0/1 for binary)</label>
+            <input id="numStr" type="text" placeholder="e.g. 592592 (base 10), 101110 (base 2), 3A0F (base 16)" />
+          </div>
+          <button id="checkBtn">Chunk & reduce</button>
+          <button class="secondary" id="clearBtn">Clear</button>
+        </div>
+        <div style="margin-top:12px">
+          <span class="muted">Presets:</span>
+          <button class="secondary" data-pre="10|37|592592">10 & 37 on 592592</button>
+          <button class="secondary" data-pre="2|7|101110">2 & 7 on 101110</button>
+          <button class="secondary" data-pre="10|999|123876">10 & 999 on 123876</button>
+        </div>
+        <div id="result" style="margin-top:12px"></div>
+      </div>
+    </section>
+
+    <section id="practice">
+      <h2>4) Practice (worked reveals)</h2>
+      <div class="grid">
+        <div class="card" id="p1">
+          <h3>Use 3‑digit chunking to test <span class="mono">148,962</span> for 37</h3>
+          <button class="secondary" data-p="p1">Reveal steps</button>
+          <div class="out" style="margin-top:8px"></div>
+        </div>
+        <div class="card" id="p2">
+          <h3>Binary in 3s for 7: <span class="mono">101011100</span></h3>
+          <button class="secondary" data-p="p2">Reveal steps</button>
+          <div class="out" style="margin-top:8px"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="quiz" class="quiz">
+      <h2>5) Quick quiz (5 questions)</h2>
+      <div class="card">
+        <div id="quizBox"></div>
+        <div class="row" style="margin-top:10px">
+          <button id="newQuiz">New quiz</button>
+          <span id="quizScore" class="score"></span>
+        </div>
+      </div>
+    </section>
+
+    <footer class="wrap" style="text-align:center;color:var(--muted);padding:40px 0 60px">
+      Single‑file HTML/CSS/JS. Host directly on GitHub Pages.
+    </footer>
+  </main>
+
+  <script>
+    // ---------- Helpers ----------
+    function tag(t,cls=''){return `<span class="tag ${cls}">${t}</span>`}
+    function digitsForBase(b){ return '0123456789ABCDEF'.slice(0,b); }
+    function clean(s){ return (s||'').replace(/[,\s]/g,'').toUpperCase(); }
+    function isValidInBase(str,b){ const re=new RegExp(`^[${digitsForBase(b)}]+$`); return re.test(str); }
+    function valueOf(ch){ return '0123456789ABCDEF'.indexOf(ch); }
+    function toBase(n,b){ if(n===0) return '0'; const digs='0123456789ABCDEF'; let x=Math.abs(n), out=''; while(x>0){ out=digs[x%b]+out; x=Math.floor(x/b);} return (n<0?'-':'')+out; }
+    function mod(a,m){ return ((a % m) + m) % m; }
+
+    // Find smallest k ≤ kMax such that b^k ≡ 1 (mod m)
+    function findK(base,m,kMax){
+      for(let k=1;k<=kMax;k++){
+        let pow=1 % m; // compute base^k mod m iteratively
+        for(let i=0;i<k;i++){ pow=(pow*base)%m; }
+        if(pow===1 % m) return k;
+      }
+      return null;
+    }
+
+    // Group a base-b digit string into k-sized blocks from the right
+    function groupBlocks(str,k){
+      const blocks=[]; let i=str.length;
+      while(i>0){ const start=Math.max(0,i-k); blocks.unshift(str.slice(start,i)); i=start; }
+      return blocks;
+    }
+
+    // Evaluate a block string (base-b) as a decimal value
+    function blockValue(block,b){
+      const arr=block.split(''); let v=0; for(const ch of arr){ v=v*b + valueOf(ch); } return v;
+    }
+
+    function chunkReduceOnce(str,b,k){
+      const blocks = groupBlocks(str,k);
+      const values = blocks.map(bl=>blockValue(bl,b));
+      const sum = values.reduce((a,c)=>a+c,0);
+      return {blocks, values, sum};
+    }
+
+    function chunkReduceExplain(str,b,m,k){
+      const steps=[];
+      let current = str;
+      let round=1;
+      while(true){
+        const {blocks, values, sum} = chunkReduceOnce(current,b,k);
+        steps.push({round, blocks, values, sum, current});
+        const sumStr = toBase(sum,b);
+        const needAnother = sumStr.length>k; // if still longer than one block, we can repeat
+        if(!needAnother) return {steps, finalSum:sum, finalSumStr:sumStr, remainder:mod(sum,m)};
+        current = sumStr; round++;
+        if(round>6) return {steps, finalSum:sum, finalSumStr:sumStr, remainder:mod(sum,m)}; // safety stop
+      }
+    }
+
+    // ---------- Interactive logic ----------
+    const basePick=document.getElementById('basePick');
+    const divisor=document.getElementById('divisor');
+    const kMax=document.getElementById('kMax');
+    const numStr=document.getElementById('numStr');
+    const result=document.getElementById('result');
+
+    function runInteractive(){
+      const b=Number(basePick.value);
+      const m=Number(divisor.value);
+      const limit=Math.max(1, Number(kMax.value)||8);
+      const raw=clean(numStr.value);
+      if(!Number.isInteger(m) || m<2){ result.innerHTML=tag('Divisor m must be an integer ≥ 2.','bad'); return; }
+      if(!raw){ result.innerHTML=tag('Please enter a number.','warn'); return; }
+      if(!isValidInBase(raw,b)){ result.innerHTML=tag(`Use digits 0–${digitsForBase(b).slice(-1)} for base ${b}.`,'bad'); return; }
+      const k=findK(b,m,limit);
+      if(k==null){ result.innerHTML=tag(`No small k ≤ ${limit} found with b^k ≡ 1 (mod ${m}). Try increasing Max k or choose another m.`,'warn'); return; }
+      const expl = chunkReduceExplain(raw,b,m,k);
+      // Build HTML explanation
+      let html = `<div class="explain">`+
+        `<p><strong>Found k = ${k}</strong> because <span class=\"mono\">${b}<sup>${k}</sup> ≡ 1 (mod ${m})</span>. Group into blocks of ${k} ${b===10?'digits':(b===2?'bits':(b===16?'hex digits':'digits'))} from the right.</p>`;
+      expl.steps.forEach(st=>{
+        const showBlocks = st.blocks.map(bl=>`<span class=\"blk\">${bl}</span>`).join('');
+        const showVals = st.values.join(' + ');
+        html += `<p><strong>Round ${st.round}:</strong> ${showBlocks} → values: ${showVals} → sum = <strong>${st.sum}</strong> (base 10) = <span class=\"mono\">${toBase(st.sum,b)}</span> (base ${b}).`+
+                `</p>`;
+      });
+      html += `<p><strong>Final small sum:</strong> <span class="mono">${expl.finalSum}</span>. Remainder on division by ${m} is <strong>${expl.remainder}</strong>.</p>`+
+              `<p>${expl.remainder===0? tag('Therefore: divisible ✔','ok') : tag('Therefore: not divisible ✗')}</p>`+
+              `</div>`;
+      result.innerHTML = html;
+    }
+
+    document.getElementById('checkBtn').addEventListener('click', runInteractive);
+    document.getElementById('clearBtn').addEventListener('click', ()=>{ result.innerHTML=''; numStr.value=''; });
+    document.querySelectorAll('[data-pre]').forEach(btn=>{
+      btn.addEventListener('click',()=>{
+        const [b,m,n]=btn.getAttribute('data-pre').split('|');
+        basePick.value=b; divisor.value=m; numStr.value=n; result.innerHTML='';
+      });
+    });
+
+    // ---------- Practice reveals ----------
+    document.querySelectorAll('[data-p]').forEach(btn=>{
+      btn.addEventListener('click',()=>{
+        const id=btn.getAttribute('data-p');
+        const out=document.querySelector(`#${id} .out`);
+        if(id==='p1'){
+          // 148,962: 148 + 962 = 1110 → 1110 divisible by 37 (37×30)
+          out.innerHTML = `<div class="explain"><p>Since 10³ ≡ 1 (mod 37), use 3‑digit blocks:</p><p class="mono"><span class=\"blk\">148</span><span class=\"blk\">962</span> → 148 + 962 = 1110 → 1110 ÷ 37 = 30 exactly ⇒ divisible.</p></div>`;
+        } else if(id==='p2'){
+          // binary 101011100 → 101 | 011 | 100 = 5 + 3 + 4 = 12 → 12 mod 7 = 5
+          out.innerHTML = `<div class="explain"><p>Since 2³ ≡ 1 (mod 7), group bits in 3s:</p><p class="mono"><span class=\"blk\">101</span> | <span class=\"blk\">011</span> | <span class=\"blk\">100</span> → 5 + 3 + 4 = 12 → 12 mod 7 = 5 ⇒ not divisible.</p></div>`;
+        }
+      });
+    });
+
+    // ---------- Quiz ----------
+    const quizBox=document.getElementById('quizBox');
+    const quizScore=document.getElementById('quizScore');
+    function qBank(){
+      return [
+        {q:'In decimal, which m uses 3‑digit chunking because 10³ ≡ 1 (mod m)?', opts:['37','11','8','25'], a:0},
+        {q:'In binary, 3‑bit chunking tests divisibility by which m?', opts:['5','6','7','9'], a:2},
+        {q:'If b^k ≡ 1 (mod m), how do we group the number?', opts:['k digits from the left','k digits from the right','2k digits from the right','any grouping works'], a:1},
+        {q:'Using 3‑digit chunks, 123876 → 123 + 876 = 999. What can you conclude for m=999?', opts:['Not divisible','Divisible','Need more steps','Only divisible by 3'], a:1},
+        {q:'Stretch: Which k works for m=13 in decimal?', opts:['k=2','k=3','k=4','k=6'], a:3}
+      ];
+    }
+    function shuffle(arr){ for(let i=arr.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [arr[i],arr[j]]=[arr[j],arr[i]];} return arr; }
+    function newQuiz(){
+      const bank=shuffle(qBank()).slice(0,5);
+      let score=0,answered=0;
+      quizScore.textContent='';
+      quizBox.innerHTML='';
+      bank.forEach((item,idx)=>{
+        const div=document.createElement('div');
+        div.className='q';
+        div.innerHTML=`<div><strong>Q${idx+1}.</strong> ${item.q}</div>`+
+          item.opts.map((o,i)=>`<div class=\"opt\" data-i=\"${i}\">${o}</div>`).join('');
+        quizBox.appendChild(div);
+        div.querySelectorAll('.opt').forEach(opt=>{
+          opt.addEventListener('click',()=>{
+            if(opt.classList.contains('correct')||opt.classList.contains('wrong')) return;
+            const i=Number(opt.getAttribute('data-i'));
+            if(i===item.a){ opt.classList.add('correct'); score++; }
+            else opt.classList.add('wrong');
+            answered++;
+            if(answered===bank.length){ quizScore.textContent=`Score: ${score}/${bank.length}`; }
+          });
+        });
+      });
+    }
+    document.getElementById('newQuiz').addEventListener('click', newQuiz);
+    newQuiz();
+  </script>
+</body>
+</html>
