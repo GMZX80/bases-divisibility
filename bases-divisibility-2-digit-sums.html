@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Bases & Divisibility — Part 2: Digit sums & alternating sums</title>
+  <style>
+    :root{ --bg:#0b1020; --card:#121a33; --ink:#eaf2ff; --muted:#a9b8d6; --accent:#7cc4ff; --ok:#8ef6b1; --warn:#ffd27c; --bad:#ff9aa2; --shadow:0 10px 30px rgba(0,0,0,.35); --radius:18px; }
+    html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,"Helvetica Neue",Arial,sans-serif;line-height:1.55}
+    a{color:var(--accent)}
+    header{padding:28px 16px 8px;position:sticky;top:0;background:linear-gradient(180deg,var(--bg),rgba(11,16,32,.85) 40%,rgba(11,16,32,.6) 100%);backdrop-filter:blur(6px);z-index:50}
+    .wrap{max-width:1100px;margin:0 auto;padding:0 14px}
+    h1{font-size:clamp(1.6rem,2.2vw,2.1rem);margin:.2rem 0 0.5rem}
+    .sub{color:var(--muted);font-size:.98rem}
+    nav{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:10px}
+    nav a{padding:8px 12px;border:1px solid rgba(255,255,255,.12);border-radius:999px;text-decoration:none;color:var(--ink)}
+
+    main{padding:18px 0 60px}
+    section{margin:28px 0;padding:22px;background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow)}
+    h2{margin:0 0 12px;font-size:1.3rem}
+    h3{margin:18px 0 8px;font-size:1.05rem;color:var(--accent)}
+    p{margin:.4rem 0;color:#dfe7ff}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+    .card{background:#0f1630;border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:14px}
+    .muted{color:var(--muted)}
+    .tag{display:inline-block;padding:6px 10px;border-radius:999px;margin:2px 4px 2px 0;font-size:.86rem;border:1px solid rgba(255,255,255,.18)}
+    .tag.ok{background:rgba(142,246,177,.15);border-color:rgba(142,246,177,.35)}
+    .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    input[type="number"], input[type="text"], select{background:#0a0f22;color:var(--ink);border:1px solid rgba(255,255,255,.18);padding:10px;border-radius:10px;width:100%;box-sizing:border-box}
+    button{background:linear-gradient(180deg,#2a67ff,#3bb0ff);color:white;border:none;padding:10px 14px;border-radius:12px;cursor:pointer;box-shadow:0 8px 14px rgba(0,0,0,.3)}
+    button.secondary{background:#1a2344}
+
+    .quiz .q{margin:8px 0 14px}
+    .quiz .opt{margin:6px 0;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.12);cursor:pointer}
+    .quiz .opt.correct{border-color:rgba(142,246,177,.7);background:rgba(142,246,177,.12)}
+    .quiz .opt.wrong{border-color:rgba(255,154,162,.6);background:rgba(255,154,162,.1)}
+    .score{font-weight:700}
+
+    .mono{font-family:ui-monospace,Consolas,Menlo,monospace}
+    .hl{background:rgba(124,196,255,.2);border:1px solid rgba(124,196,255,.5);border-radius:6px;padding:0 4px}
+    .explain{background:#0f1630;border-left:3px solid var(--accent);padding:10px;border-radius:12px}
+    details{background:#0f1630;padding:10px;border-radius:12px;margin-top:10px}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <h1>Bases & Divisibility — Part 2: Digit sums & alternating sums</h1>
+      <div class="sub">For ages ~16+. If <em>b ≡ 1 (mod m)</em>, the sum of digits decides divisibility by <em>m</em>. If <em>b ≡ −1 (mod m)</em>, the alternating sum of digits decides it. We’ll explain what this means in plain English and practise.</div>
+      <nav>
+        <a href="#idea">Core idea</a>
+        <a href="#decimal">Decimal rules</a>
+        <a href="#otherbases">Octal & Hex</a>
+        <a href="#interactive">Interactive</a>
+        <a href="#practice">Practice</a>
+        <a href="#quiz">Quiz</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section id="idea">
+      <h2>1) Core idea (gentle explanation)</h2>
+      <div class="explain">
+        <p><strong>Divisible</strong> means it goes in exactly, with no remainder.</p>
+        <p><strong>Base</strong> is the place‑value system (base‑10: 1,10,100…; base‑2: 1,2,4,8…; base‑16: 1,16,256…).</p>
+        <p><strong>Has the same remainder (mod <em>m</em>)</strong> means two numbers leave the same remainder after dividing by <em>m</em>. We avoid symbols at first: just think “same remainder when divided by <em>m</em>”.</p>
+        <p><strong>Key facts:</strong></p>
+        <ul>
+          <li>If <span class="mono">b</span> and <span class="mono">1</span> leave the same remainder when divided by <span class="mono">m</span>, then a whole number’s remainder is the <em>same</em> as the remainder of the <em>sum of its digits</em>.</li>
+          <li>If <span class="mono">b</span> and <span class="mono">−1</span> leave the same remainder mod <span class="mono">m</span>, then the number’s remainder is the same as the remainder of the <em>alternating sum of its digits</em> (add, subtract, add, subtract… starting from the rightmost digit).</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="decimal">
+      <h2>2) Decimal (base‑10): classic rules</h2>
+      <div class="grid">
+        <div class="card">
+          <h3>Sum of digits → tests for 3 and 9</h3>
+          <p>Because <span class="mono">10</span> and <span class="mono">1</span> have the same remainder mod 3 and mod 9, the sum of digits has the same remainder as the whole number.</p>
+          <p><strong>Example:</strong> <span class="mono">27,531</span>. Sum = 2+7+5+3+1 = 18. Since 18 is a multiple of 3 (and also of 9? 18÷9=2), the original number is divisible by 3 (and not by 9 unless the sum itself is a multiple of 9).</p>
+        </div>
+        <div class="card">
+          <h3>Alternating sum → test for 11</h3>
+          <p>Because <span class="mono">10</span> and <span class="mono">−1</span> have the same remainder mod 11, we add and subtract digits from the right.</p>
+          <p><strong>Example:</strong> <span class="mono">723,146</span>.<br>From the right: 6 − 4 + 1 − 3 + 2 − 7 = <span class="mono">−5</span>. Since −5 is not a multiple of 11 (remainder ±5), the number is <em>not</em> divisible by 11. If the result had been 0, ±11, ±22… it <em>would</em> be divisible.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="otherbases">
+      <h2>3) Other bases: same idea</h2>
+      <div class="grid">
+        <div class="card">
+          <h3>Octal (base‑8) and 7</h3>
+          <p><span class="mono">8</span> and <span class="mono">1</span> have the same remainder mod 7, so the <em>sum of octal digits</em> decides divisibility by 7 (in decimal).</p>
+          <p><strong>Example:</strong> <span class="mono">762₈</span> → 7+6+2 = 15. Since 15 is not a multiple of 7, <span class="mono">762₈</span> is not divisible by 7.</p>
+        </div>
+        <div class="card">
+          <h3>Hex (base‑16) and 5 or 15</h3>
+          <p><span class="mono">16</span> and <span class="mono">1</span> have the same remainder mod 5 and mod 15, so the <em>sum of hex digits</em> tests 5 and 15.</p>
+          <p><strong>Example:</strong> <span class="mono">3C₁₆</span> → 3 + 12 = 15 ⇒ divisible by 15 (indeed, <span class="mono">0x3C</span> = 60).</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="interactive">
+      <h2>4) Interactive: pick a base & a matching divisor</h2>
+      <p class="muted">Choose a base (10/8/16). We’ll list divisors <em>m</em> where the digit‑sum rule applies (<span class="mono">b ≡ 1 (mod m)</span>) or the alternating‑sum rule applies (<span class="mono">b ≡ −1 (mod m)</span>).</p>
+      <div class="card">
+        <div class="row">
+          <div style="flex:1;min-width:160px">
+            <label class="muted" for="basePick">Base</label>
+            <select id="basePick">
+              <option value="10" selected>10 (decimal)</option>
+              <option value="8">8 (octal)</option>
+              <option value="16">16 (hex)</option>
+            </select>
+          </div>
+          <div style="flex:2;min-width:260px">
+            <div class="muted">Available divisors for this base</div>
+            <div id="mLists"></div>
+          </div>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <div style="flex:2;min-width:260px">
+            <label class="muted" for="numStr">Enter a number in the chosen base</label>
+            <input id="numStr" type="text" placeholder="e.g. 144999 (base 10), 762 (base 8), 3C (base 16)" />
+          </div>
+          <div style="flex:1;min-width:160px">
+            <label class="muted" for="mSelect">Divisor m</label>
+            <select id="mSelect"></select>
+          </div>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <button id="checkBtn">Check</button>
+          <button class="secondary" id="clearBtn">Clear</button>
+        </div>
+        <div id="result" style="margin-top:10px"></div>
+      </div>
+    </section>
+
+    <section id="practice">
+      <h2>5) Practice (worked)</h2>
+      <div class="grid">
+        <div class="card" id="p1">
+          <h3>Is <span class="mono">144,999</span> divisible by 9?</h3>
+          <button class="secondary" data-p="p1">Reveal steps</button>
+          <div class="out" style="margin-top:8px"></div>
+        </div>
+        <div class="card" id="p2">
+          <h3>Is <span class="mono">723,146</span> divisible by 11?</h3>
+          <button class="secondary" data-p="p2">Reveal steps</button>
+          <div class="out" style="margin-top:8px"></div>
+        </div>
+        <div class="card" id="p3">
+          <h3>In octal, is <span class="mono">762₈</span> divisible by 7?</h3>
+          <button class="secondary" data-p="p3">Reveal steps</button>
+          <div class="out" style="margin-top:8px"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="quiz" class="quiz">
+      <h2>6) Quick quiz (5 questions)</h2>
+      <div class="card">
+        <div id="quizBox"></div>
+        <div class="row" style="margin-top:10px">
+          <button id="newQuiz">New quiz</button>
+          <span id="quizScore" class="score"></span>
+        </div>
+      </div>
+    </section>
+
+    <footer class="wrap" style="text-align:center;color:var(--muted);padding:40px 0 60px">
+      Single‑file HTML/CSS/JS. Host directly on GitHub Pages. 
+    </footer>
+  </main>
+
+  <script>
+    // ---------- Helpers ----------
+    function tag(t,cls=''){return `<span class="tag ${cls}">${t}</span>`}
+    function digitsForBase(b){ return '0123456789ABCDEF'.slice(0,b); }
+    function valueOf(ch){ return '0123456789ABCDEF'.indexOf(ch); }
+    function clean(s){ return (s||'').replace(/[,\s]/g,'').toUpperCase(); }
+    function isValidInBase(str,b){
+      const re = new RegExp(`^[${digitsForBase(b)}]+$`);
+      return re.test(str);
+    }
+    function digitsArray(str){ return str.split('').map(valueOf); }
+    function sum(arr){ return arr.reduce((a,c)=>a+c,0); }
+    function altSumRightToLeft(arr){ // arr contains digit values left->right
+      let s=0, sign=1;
+      for(let i=arr.length-1;i>=0;i--){ s += sign*arr[i]; sign*=-1; }
+      return s;
+    }
+    function mod(a,m){ return ((a % m) + m) % m; }
+
+    // Find divisors where base ≡ ±1 (mod m)
+    function findDivisorsForBase(b){
+      const plus=[], minus=[]; // m where b≡1 or b≡-1 (mod m)
+      for(let m=2;m<=20;m++){
+        if(b % m === 1) plus.push(m);
+        if(b % m === m-1) minus.push(m);
+      }
+      return {plus, minus};
+    }
+
+    function refreshMLists(){
+      const b = Number(document.getElementById('basePick').value);
+      const lists = findDivisorsForBase(b);
+      const mLists = document.getElementById('mLists');
+      const mSelect = document.getElementById('mSelect');
+      // Render tags
+      const plusTags = lists.plus.map(m=>`<button class=\"secondary\" data-m=\"${m}\">${m} (digit sum)</button>`).join(' ');
+      const minusTags = lists.minus.map(m=>`<button class=\"secondary\" data-m=\"${m}\">${m} (alternating)</button>`).join(' ');
+      mLists.innerHTML = `<div style="margin:4px 0"><span class=\"muted\">Digit sum:</span> ${plusTags||tag('none','warn')}</div>`+
+                         `<div style="margin:4px 0"><span class=\"muted\">Alternating sum:</span> ${minusTags||tag('none','warn')}</div>`;
+      // Populate select
+      mSelect.innerHTML = '';
+      lists.plus.forEach(m=>{ const o=document.createElement('option'); o.value=m; o.textContent=`${m} — digit sum`; o.dataset.kind='plus'; mSelect.appendChild(o); });
+      lists.minus.forEach(m=>{ const o=document.createElement('option'); o.value=m; o.textContent=`${m} — alternating`; o.dataset.kind='minus'; mSelect.appendChild(o); });
+      // Default select first available, prefer plus
+      if(mSelect.options.length>0) mSelect.selectedIndex = 0;
+      // Click on tags to choose
+      mLists.querySelectorAll('[data-m]').forEach(btn=>{
+        btn.addEventListener('click',()=>{
+          const val = btn.getAttribute('data-m');
+          for(let i=0;i<mSelect.options.length;i++){ if(mSelect.options[i].value===val){ mSelect.selectedIndex=i; break; } }
+        });
+      });
+    }
+
+    function explainCheck(){
+      const base = Number(document.getElementById('basePick').value);
+      const raw = clean(document.getElementById('numStr').value);
+      const sel = document.getElementById('mSelect');
+      if(!raw){ document.getElementById('result').innerHTML=tag('Please enter a number.','warn'); return; }
+      if(!isValidInBase(raw, base)){ document.getElementById('result').innerHTML=tag(`Use digits 0–${digitsForBase(base).slice(-1)} for base ${base}.`,'bad'); return; }
+      if(sel.options.length===0){ document.getElementById('result').innerHTML=tag('No matching divisors for this base (in range 2–20).','warn'); return; }
+      const m = Number(sel.value);
+      const kind = sel.options[sel.selectedIndex].textContent.includes('alternating')? 'minus' : 'plus';
+      const arr = digitsArray(raw);
+      const digitNames = arr.map(d=>d.toString());
+
+      let steps=''; let verdict=false; let remainder=0;
+      if(kind==='plus'){
+        const s = sum(arr); remainder = mod(s,m); verdict = (remainder===0);
+        steps = `<p><strong>Digit sum:</strong> ${digitNames.join(' + ')} = <strong>${s}</strong>.</p>`+
+                `<p>Since we are in base ${base} and ${base} ≡ 1 (mod ${m}), the number and its digit sum leave the <em>same remainder</em> when divided by ${m}.</p>`+
+                `<p>Check: ${s} ÷ ${m} → remainder ${remainder}.</p>`;
+      } else {
+        const a = altSumRightToLeft(arr); remainder = mod(a,m); verdict = (remainder===0);
+        // Build alternating expression from right
+        let expr=''; let sign=1;
+        for(let i=arr.length-1;i>=0;i--){
+          const d = arr[i];
+          expr = (sign===1? '+ ' : '− ') + d + (expr? ' ' + expr : '');
+          sign*=-1;
+        }
+        expr = expr.replace(/^\+\s/,'');
+        steps = `<p><strong>Alternating sum (from the right):</strong> ${expr} = <strong>${a}</strong>.</p>`+
+                `<p>Since we are in base ${base} and ${base} ≡ −1 (mod ${m}), the number and this alternating sum leave the <em>same remainder</em> when divided by ${m}.</p>`+
+                `<p>Check: ${a} ÷ ${m} → remainder ${remainder===0?0:remainder}.</p>`;
+      }
+
+      document.getElementById('result').innerHTML = `
+        <div class="explain">
+          <p><strong>Number (base ${base}):</strong> <span class="mono">${raw}</span></p>
+          ${steps}
+          <p>${verdict? tag('Therefore: divisible ✔','ok') : tag('Therefore: not divisible ✗')}</p>
+        </div>`;
+    }
+
+    document.getElementById('basePick').addEventListener('change', refreshMLists);
+    document.getElementById('checkBtn').addEventListener('click', explainCheck);
+    document.getElementById('clearBtn').addEventListener('click', ()=>{ document.getElementById('numStr').value=''; document.getElementById('result').innerHTML=''; });
+    refreshMLists();
+
+    // ---------- Practice reveals ----------
+    document.querySelectorAll('[data-p]').forEach(btn=>{
+      btn.addEventListener('click',()=>{
+        const id = btn.getAttribute('data-p');
+        const out = document.querySelector(`#${id} .out`);
+        if(id==='p1'){
+          const s = 1+4+4+9+9+9; const rem = s % 9;
+          out.innerHTML = `<div class="explain"><p>Sum of digits = 1+4+4+9+9+9 = <strong>${s}</strong>. ${s} ÷ 9 → remainder ${rem}. ${rem===0? 'Divisible ✔' : 'Not divisible ✗'}</p></div>`;
+        } else if(id==='p2'){
+          const expr = '+ 6 − 4 + 1 − 3 + 2 − 7'; const a = -5; const rem = ((a%11)+11)%11;
+          out.innerHTML = `<div class="explain"><p>Alternating sum (from the right): ${expr} = <strong>${a}</strong>. Remainder mod 11 is ${rem}. ${rem===0? 'Divisible ✔' : 'Not divisible ✗'}</p></div>`;
+        } else if(id==='p3'){
+          const s = 7+6+2; const rem = s % 7;
+          out.innerHTML = `<div class="explain"><p>Octal digit sum = 7+6+2 = <strong>${s}</strong>. ${s} ÷ 7 → remainder ${rem}. ${rem===0? 'Divisible ✔' : 'Not divisible ✗'}</p></div>`;
+        }
+      });
+    });
+
+    // ---------- Quiz ----------
+    const quizBox=document.getElementById('quizBox');
+    const quizScore=document.getElementById('quizScore');
+    function qBank(){
+      return [
+        {q:'Why does the digit-sum rule work for 9 in decimal?', opts:['Because 10 ≡ 1 (mod 9)','Because 10 ≡ −1 (mod 9)','Because 9 ≡ 1 (mod 10)','It only works sometimes'], a:0},
+        {q:'Which test applies for 11 in decimal?', opts:['Digit sum','Alternating sum','Last two digits','None'], a:1},
+        {q:'In hex, which divisors use the digit-sum rule?', opts:['3 and 9','5 and 15','7 and 11','8 and 16'], a:1},
+        {q:'Compute the digit sum of 3C₁₆.', opts:['3+12=15','3+12=13','3+10=13','3+12=16'], a:0},
+        {q:'Octal: which divisor works with digit sums?', opts:['5','6','7','8'], a:2},
+        {q:'For the alternating-sum rule, from which side do we start adding?', opts:['Leftmost digit','Rightmost digit','Either side','Middle'], a:1}
+      ];
+    }
+    function shuffle(arr){ for(let i=arr.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [arr[i],arr[j]]=[arr[j],arr[i]];} return arr; }
+    function newQuiz(){
+      const bank=shuffle(qBank()).slice(0,5);
+      let score=0,answered=0;
+      quizScore.textContent='';
+      quizBox.innerHTML='';
+      bank.forEach((item,idx)=>{
+        const div=document.createElement('div');
+        div.className='q';
+        div.innerHTML=`<div><strong>Q${idx+1}.</strong> ${item.q}</div>`+
+          item.opts.map((o,i)=>`<div class=\"opt\" data-i=\"${i}\">${o}</div>`).join('');
+        quizBox.appendChild(div);
+        div.querySelectorAll('.opt').forEach(opt=>{
+          opt.addEventListener('click',()=>{
+            if(opt.classList.contains('correct')||opt.classList.contains('wrong')) return;
+            const i=Number(opt.getAttribute('data-i'));
+            if(i===item.a){ opt.classList.add('correct'); score++; }
+            else opt.classList.add('wrong');
+            answered++;
+            if(answered===bank.length){ quizScore.textContent=`Score: ${score}/${bank.length}`; }
+          });
+        });
+      });
+    }
+    document.getElementById('newQuiz').addEventListener('click', newQuiz);
+    newQuiz();
+  </script>
+</body>
+</html>
